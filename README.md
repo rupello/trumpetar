@@ -2,14 +2,33 @@
 
 A virtual trumpet you play in front of a webcam, using MediaPipe hand tracking.
 
+[![Watch the TrumpetAR demo on YouTube](https://img.youtube.com/vi/c0RcBM7P_kk/maxresdefault.jpg)](https://youtu.be/c0RcBM7P_kk)
+
+▶ [Watch the demo](https://youtu.be/c0RcBM7P_kk)
+
+Your video never leaves your computer: all the tracking runs in the browser.
+
+## Getting started
+
+You need [Node.js](https://nodejs.org) 24, a webcam, and a recent desktop
+version of Chrome.
+
 ```bash
+git clone https://github.com/rupello/trumpetar.git
+cd trumpetar
 npm install
 npm run dev      # downloads the tracking models on first run
-npm test
-npm run build    # static site in dist/
 ```
 
-Cameras only work on `localhost` or over HTTPS.
+Open the address it prints, click **Start playing** and allow the camera. For the
+least delay, sit in good light: many webcams halve their frame rate in the dark.
+
+| Command | |
+|---|---|
+| `npm run dev` | run locally with live reload |
+| `npm test` | run the tests |
+| `npm run build` | type-check and build the static site into `dist/` |
+| `npm run preview` | serve the built site locally |
 
 ## Playing
 
@@ -42,3 +61,23 @@ Calibration starts the first time you choose it. Click **Calibrate mouth** to re
 **Record session** saves the tracked landmarks (no video) as JSON. Put the file in
 `tests/sessions/` and add `"expected": [60, 62, 64]`, the MIDI notes it should
 play before any transposing, and `npm test` will replay it.
+
+## Deploying to GitHub Pages
+
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) tests, builds and
+publishes the site on every push to `master`. To set it up once:
+
+1. On GitHub, open **Settings → Pages**.
+2. Under **Build and deployment**, set **Source** to **GitHub Actions**.
+3. Push to `master`, or open **Actions → Deploy to GitHub Pages → Run workflow**.
+
+The site appears at `https://<your-username>.github.io/<repository>/`, which for
+this repository is <https://rupello.github.io/trumpetar/>. Pages serves over HTTPS,
+which browsers require for camera access. Asset paths are relative, so forks and
+renamed repositories work without changing any settings.
+
+If the deploy job says the branch is not allowed to deploy, check the branch rules
+under **Settings → Environments → github-pages**.
+
+To host it elsewhere, run `npm run build` and upload `dist/` to any static host
+with HTTPS.
