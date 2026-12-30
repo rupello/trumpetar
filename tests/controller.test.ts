@@ -7,7 +7,8 @@ import { Hysteresis, Settler, ZoneSelector } from '../src/control/filters';
 import { fitMouth } from '../src/control/mouth';
 import type { Session } from '../src/control/session';
 import { replay } from '../src/control/session';
-import { angle } from '../src/tracking/geometry';
+import type { Axis } from '../src/control/axis';
+import { angle, fingerFeatures, VALVE_FINGERS } from '../src/tracking/geometry';
 import type { FaceFrame, HandFrame } from '../src/tracking/types';
 
 const OPEN: Required<Pose> = { valves: [0, 0, 0], height: 0.25, pinched: true };
@@ -45,6 +46,21 @@ test('a single valve sounds on the first frame that reaches the bottom', () => {
   const notes = replay(session(frames));
   expect(notes.map((n) => n.midi)).toEqual([60, 59]);
   expect(notes[1].t).toBeLessThanOrEqual(frames[11].t);
+});
+
+test('once calibrated, under half of the full press is enough', () => {
+  const samples = (curl: number, mcp: number) => Array.from({ length: 30 }, (_, i) =>
+    fingerFeatures(frame(0, { valves: [0, 1, 2].map((f) => curl + 0.02 * Math.sin(i * (f + 1))) }).hands[0].world, mcp));
+  const valves = VALVE_FINGERS.map((mcp) => fitAxis(samples(0, mcp), samples(1, mcp))!) as [Axis, Axis, Axis];
+  const c = new Controller({ ...DEFAULT_CALIBRATION, valves });
+  let t = 1000;
+  const hold = (curl: number) => {
+    for (let i = 0; i < 15; i++) c.update(frame((t += 33), { valves: [curl, 0, 0] }));
+    return c.state.valves;
+  };
+  expect(hold(0.1)).toEqual([false, false, false]);
+  expect(hold(0.48)).toEqual([true, false, false]);
+  expect(hold(0.1)).toEqual([false, false, false]);
 });
 
 test('a jittery half-pressed finger does not retrigger', () => {

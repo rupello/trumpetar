@@ -39,7 +39,7 @@ kbd { padding: 0 .35em; border: 1px solid #6b604c; border-radius: 4px; }
 .rim { fill: #8a5f10; stroke: #ffe39a; stroke-width: 2.5; }
 .waves { fill: none; stroke: var(--brass); stroke-width: 4; stroke-linecap: round; opacity: 0; }
 #trumpet.blowing .waves { opacity: 1; }
-.piston { transform: translateY(calc(var(--press, 0) * 17px)); }
+.valve.down .piston { transform: translateY(17px); }
 .valve text { font: 700 15px system-ui, sans-serif; text-anchor: middle; fill: var(--ink); }
 .valve.down .casing { stroke: #fff6dc; stroke-width: 2.5; }
 .valve.down .pearl { fill: var(--brass); }

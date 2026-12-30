@@ -32,7 +32,7 @@ export async function calibrate(part: 'valves' | 'mouth', current: Calibration, 
 
   if (part === 'valves') {
     const up = await record('Right hand: fingers up, relaxed');
-    const down = await record('Right hand: press all three valves');
+    const down = await record('Right hand: press all three valves, only as far as is comfortable');
     const features = (frames: Frame[], mcp: number) => frames.flatMap((f) => {
       const hand = f.kind === 'hand' ? assignHands(f.hands).right : undefined;
       return hand ? [fingerFeatures(hand.world, mcp)] : [];

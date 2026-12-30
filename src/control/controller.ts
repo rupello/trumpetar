@@ -18,14 +18,15 @@ export interface Calibration {
   mouthVersion: number;
 }
 
-const finger: Axis = { weights: [1, 1, 0.5], zero: 0.45, span: 1 };
+const finger = (zero: number): Axis => ({ weights: [1, 1, 0.5], zero, span: 0.8 });
 
 /** Bump when the mouth features change meaning, so old calibrations are redone. */
 export const MOUTH_VERSION = 2;
 
 /** Used until the player calibrates. */
 export const DEFAULT_CALIBRATION: Calibration = {
-  valves: [finger, finger, finger],
+  // A relaxed ring finger sits more bent than the other two.
+  valves: [finger(0.65), finger(0.65), finger(0.78)],
   blow: { weights: [0, 1], zero: 0.015, span: 0.04 },
   register: { weights: [1, 0], zero: 0.4, span: 0.35 },
   mouthVersion: 0,
@@ -33,6 +34,9 @@ export const DEFAULT_CALIBRATION: Calibration = {
 
 /** Image heights that map to the bottom and top of the register zones. */
 export const REACH = { low: 0.2, high: 0.8 };
+/** How far through its calibrated travel a finger switches its valve. */
+const VALVE_DOWN_AT = 0.4;
+const VALVE_UP_AT = 0.25;
 /** Share of the calibrated mouth range you can fall short by at each end. */
 const MOUTH_SLACK = 0.12;
 const LOST_AFTER_MS = 200;
@@ -53,12 +57,11 @@ export function assignHands(hands: TrackedHand[]): { left?: TrackedHand; right?:
 
 /** Turns tracking frames into one coherent PlayState per frame. */
 export class Controller {
-  /** Continuous readings, for the display. Presses are 0 (up) to 1 (down). */
-  readonly press = [0, 0, 0];
+  /** Continuous reading, 0 (low) to 1 (high), for the display. */
   registerPosition = 0;
 
   private readonly pressFilters = [0, 1, 2].map(() => new OneEuro(4, 2));
-  private readonly pressed = [0, 1, 2].map(() => new Hysteresis(0.6, 0.4));
+  private readonly pressed = [0, 1, 2].map(() => new Hysteresis(VALVE_DOWN_AT, VALVE_UP_AT));
   private readonly valves = new Settler<Valves>([false, false, false], VALVE_WAIT_MS, sameValves);
   private readonly registerFilter = new OneEuro(2, 4);
   private readonly zones = new ZoneSelector(PARTIAL_COUNT);
@@ -96,11 +99,10 @@ export class Controller {
     const target = VALVE_FINGERS.map((mcp, i) => {
       const raw = project(this.calibration.valves[i], fingerFeatures(hand.world, mcp));
       const p = this.pressFilters[i].update(raw, t);
-      this.press[i] = Math.min(1, Math.max(0, p));
       const down = this.pressed[i].update(p);
       // Is this valve on its way to switching, but not there yet?
       const v = this.pressFilters[i].velocity;
-      moving ||= down ? p < 0.8 && v < -2 : p > 0.2 && v > 2;
+      moving ||= down ? p < 0.7 && v < -2 : p > 0.05 && v > 2;
       return down;
     }) as unknown as Valves;
     this.valves.update(target, moving, t);

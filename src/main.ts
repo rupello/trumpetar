@@ -100,7 +100,6 @@ function draw() {
   drawOverlay(overlay, controller, state, hands, controller.source === 'mouth' ? face : null);
   valveElements.forEach((el, i) => {
     el.classList.toggle('down', state.valves[i]);
-    el.style.setProperty('--press', String(Math.max(controller.press[i], keys.valves[i] ? 1 : 0)));
   });
   const midi = midiFor(state.valves, state.partial);
   const key = `${midi} ${state.blowing}`;

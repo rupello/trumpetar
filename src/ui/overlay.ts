@@ -38,7 +38,7 @@ export function drawOverlay(canvas: HTMLCanvasElement, controller: Controller, s
   if (right) {
     skeleton(right.image);
     VALVE_FINGERS.forEach((mcp, i) => {
-      dot(right.image[mcp + 3], 8 + 8 * controller.press[i], state.valves[i] ? BRASS : PALE);
+      dot(right.image[mcp + 3], state.valves[i] ? 15 : 8, state.valves[i] ? BRASS : PALE);
     });
   }
   drawZones(g, w, h, state);
