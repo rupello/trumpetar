@@ -2,6 +2,8 @@
 
 A virtual trumpet you play in front of a webcam, using MediaPipe hand tracking.
 
+**[Play it in your browser →](https://rupello.github.io/trumpetar/)**
+
 [![Watch the TrumpetAR demo on YouTube](https://img.youtube.com/vi/c0RcBM7P_kk/maxresdefault.jpg)](https://youtu.be/c0RcBM7P_kk)
 
 ▶ [Watch the demo](https://youtu.be/c0RcBM7P_kk)
