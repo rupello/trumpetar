@@ -1,36 +1,30 @@
 {
   "name": "trumpetar",
-  "version": "1.0.0",
-  "description": "",
-  "main": "trumpet.html",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
+  "version": "2.0.0",
+  "private": true,
+  "description": "A virtual trumpet played with hand tracking",
+  "type": "module",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/rupello/trumpetar.git"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "bugs": {
-    "url": "https://github.com/rupello/trumpetar/issues"
+  "scripts": {
+    "models": "node scripts/fetch-models.mjs",
+    "predev": "npm run models",
+    "dev": "vite",
+    "prebuild": "npm run models",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
   },
-  "homepage": "https://github.com/rupello/trumpetar#readme",
   "dependencies": {
-    "@mediapipe/camera_utils": "^0.3.1620247984",
-    "@mediapipe/control_utils": "^0.6.1626288889",
-    "@mediapipe/drawing_utils": "^0.3.1620248257",
-    "@mediapipe/hands": "^0.3.1620248595"
+    "@mediapipe/tasks-vision": "^1.5.0",
+    "@vexflow-fonts/bravura": "^1.0.2"
   },
   "devDependencies": {
-    "del": "^6.0.0",
-    "gulp": "^4.0.2",
-    "gulp-filter": "^7.0.0",
-    "gulp-jest": "^4.0.4",
-    "gulp-pug": "^5.0.0",
-    "gulp-stylus": "^2.7.0",
-    "gulp-watch": "^5.0.1",
-    "jest": "^27.0.6"
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   }
 }

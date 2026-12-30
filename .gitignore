@@ -1,6 +1,4 @@
-/index.html
-/trumpet.css
-/trumpet.html
+node_modules/
 dist/
 .idea/
-node_modules/
+assets/models/

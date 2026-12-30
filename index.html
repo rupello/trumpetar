@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TrumpetAR</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎺</text></svg>" />
+    <link rel="stylesheet" href="/src/ui/style.css" />
+  </head>
+  <body>
+    <main>
+      <section id="stage">
+        <video id="video" muted playsinline></video>
+        <canvas id="overlay" width="960" height="720"></canvas>
+        <div id="welcome">
+          <h1>TrumpetAR</h1>
+          <p>Curl your right-hand fingers to press the valves.<br />Pinch your left thumb and finger to blow, and raise that hand to go higher.</p>
+          <button id="start">Start playing</button>
+          <p class="small">Video never leaves your computer. No camera? <kbd>Space</kbd> blows, <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> are the valves, <kbd>1</kbd>–<kbd>6</kbd> set the register.</p>
+        </div>
+        <p id="message" role="status"></p>
+      </section>
+
+      <section id="instrument">
+        <svg id="trumpet" viewBox="0 0 484 150" aria-hidden="true">
+          <defs>
+            <linearGradient id="casing"><stop stop-color="#a97b1c" /><stop offset=".4" stop-color="#ffe39a" /><stop offset="1" stop-color="#a0721a" /></linearGradient>
+            <linearGradient id="bell" x2="0" y2="1"><stop stop-color="#b98722" /><stop offset=".35" stop-color="#ffe39a" /><stop offset="1" stop-color="#94680f" /></linearGradient>
+            <!-- Leadpipe, tuning slide at the front, and the bow at the back. -->
+            <path id="tubing" d="M48 62H336a27 27 0 0 1 0 54H124a27 27 0 0 1 0-54" />
+            <path id="third-slide" d="M270 84H312a8 8 0 0 1 0 16H270" />
+          </defs>
+          <g class="waves"><path d="M456 44q10 18 0 36" /><path d="M466 36q15 26 0 52" /></g>
+          <use href="#third-slide" class="tube edge thin" /><use href="#third-slide" class="tube thin" />
+          <use href="#tubing" class="tube edge" /><use href="#tubing" class="tube" /><use href="#tubing" class="tube shine" />
+          <path class="silver" d="M8 50q-4 12 0 24h6q3-7 12-8h26v-8H26q-9-1-12-8z" />
+          <path class="bell" d="M282 56C360 56 408 50 440 12V112C408 74 360 68 282 68z" />
+          <ellipse class="rim" cx="440" cy="62" rx="7" ry="50" />
+          <g class="valve" transform="translate(196 0)">
+            <g class="piston"><rect class="silver" x="-3" y="22" width="6" height="26" /><rect class="pearl" x="-11" y="16" width="22" height="7" rx="3" /></g>
+            <rect class="casing" x="-13" y="46" width="26" height="88" rx="3" />
+            <rect class="silver" x="-14" y="42" width="28" height="8" rx="3" /><rect class="silver" x="-14" y="130" width="28" height="8" rx="3" />
+            <text y="98">1</text>
+          </g>
+          <g class="valve" transform="translate(228 0)">
+            <g class="piston"><rect class="silver" x="-3" y="22" width="6" height="26" /><rect class="pearl" x="-11" y="16" width="22" height="7" rx="3" /></g>
+            <rect class="casing" x="-13" y="46" width="26" height="88" rx="3" />
+            <rect class="silver" x="-14" y="42" width="28" height="8" rx="3" /><rect class="silver" x="-14" y="130" width="28" height="8" rx="3" />
+            <text y="98">2</text>
+          </g>
+          <g class="valve" transform="translate(260 0)">
+            <g class="piston"><rect class="silver" x="-3" y="22" width="6" height="26" /><rect class="pearl" x="-11" y="16" width="22" height="7" rx="3" /></g>
+            <rect class="casing" x="-13" y="46" width="26" height="88" rx="3" />
+            <rect class="silver" x="-14" y="42" width="28" height="8" rx="3" /><rect class="silver" x="-14" y="130" width="28" height="8" rx="3" />
+            <text y="98">3</text>
+          </g>
+        </svg>
+        <svg id="score" viewBox="0 0 130 118" aria-hidden="true"></svg>
+        <output id="note">–</output>
+      </section>
+
+      <section id="controls">
+        <label>Blow with
+          <select id="source"><option value="hand">Left hand</option><option value="mouth">Mouth (experimental)</option></select>
+        </label>
+        <label>Sounds in
+          <select id="transpose"><option value="0">C</option><option value="-2">B♭ (real trumpet)</option></select>
+        </label>
+        <label>Camera <select id="camera" disabled><option>Not started</option></select></label>
+        <button id="calibrate" disabled>Calibrate valves</button>
+        <button id="record" disabled>Record session</button>
+        <span id="stats"></span>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
