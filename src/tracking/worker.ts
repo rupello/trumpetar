@@ -27,7 +27,6 @@ async function create(kind: TaskKind, modelAssetPath: string, delegate: 'GPU' | 
         hands: r.landmarks.map((points, i) => ({
           side: r.handedness[i][0].categoryName as 'Left' | 'Right',
           image: points.map(({ x, y, z }) => ({ x, y, z })),
-          world: r.worldLandmarks[i].map(({ x, y, z }) => ({ x, y, z })),
         })),
       };
     };

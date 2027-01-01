@@ -7,18 +7,19 @@ import { Hysteresis, Settler, ZoneSelector } from '../src/control/filters';
 import { fitMouth } from '../src/control/mouth';
 import type { Session } from '../src/control/session';
 import { replay } from '../src/control/session';
-import type { Axis } from '../src/control/axis';
-import { angle, fingerFeatures, VALVE_FINGERS } from '../src/tracking/geometry';
+import { tipDrop } from '../src/tracking/geometry';
 import type { FaceFrame, HandFrame } from '../src/tracking/types';
 
 const OPEN: Required<Pose> = { valves: [0, 0, 0], height: 0.25, pinched: true };
 const session = (frames: Session['frames']): Session => ({ source: 'hand', calibration: DEFAULT_CALIBRATION, frames });
 const midis = (frames: HandFrame[]) => replay(session(frames)).map((n) => n.midi);
 
-test('angles', () => {
-  expect(angle({ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 })).toBeCloseTo(90);
-  expect(angle({ x: 1, y: 0, z: 0 }, { x: 2, y: 0, z: 0 })).toBeCloseTo(0);
-  expect(angle({ x: 0, y: 0, z: 0 }, { x: 2, y: 0, z: 0 })).toBe(0);
+test('tipDrop ignores where the hand is, its size and its tilt', () => {
+  const { image } = frame(0, { valves: [0.5, 0, 0] }).hands[0];
+  const drop = tipDrop(image, 1, 5);
+  const turned = image.map(({ x, y, z }) => ({ x: 0.3 + 2 * (x * 0.8 - y * 0.6), y: 2 * (x * 0.6 + y * 0.8), z }));
+  expect(tipDrop(turned, 1, 5)).toBeCloseTo(drop);
+  expect(drop).toBeGreaterThan(tipDrop(image, 1, 9) + 0.2);
 });
 
 test('swapping valve 2 for 1+3 slurs straight there, with no notes between', () => {
@@ -48,25 +49,49 @@ test('a single valve sounds on the first frame that reaches the bottom', () => {
   expect(notes[1].t).toBeLessThanOrEqual(frames[11].t);
 });
 
-test('once calibrated, under half of the full press is enough', () => {
-  const samples = (curl: number, mcp: number) => Array.from({ length: 30 }, (_, i) =>
-    fingerFeatures(frame(0, { valves: [0, 1, 2].map((f) => curl + 0.02 * Math.sin(i * (f + 1))) }).hands[0].world, mcp));
-  const valves = VALVE_FINGERS.map((mcp) => fitAxis(samples(0, mcp), samples(1, mcp))!) as [Axis, Axis, Axis];
-  const c = new Controller({ ...DEFAULT_CALIBRATION, valves });
-  let t = 1000;
-  const hold = (curl: number) => {
-    for (let i = 0; i < 15; i++) c.update(frame((t += 33), { valves: [curl, 0, 0] }));
-    return c.state.valves;
-  };
-  expect(hold(0.1)).toEqual([false, false, false]);
-  expect(hold(0.48)).toEqual([true, false, false]);
-  expect(hold(0.1)).toEqual([false, false, false]);
-});
-
 test('a jittery half-pressed finger does not retrigger', () => {
   const frames = Array.from({ length: 90 }, (_, i) =>
     frame(1000 + i * 33, { ...OPEN, valves: [0.5 + 0.08 * Math.sin(i * 2.1), 0, 0] }));
   expect(midis(frames).length).toBeLessThanOrEqual(2);
+});
+
+describe('valves follow fingertip jumps, not position', () => {
+  const player = (start = 0) => {
+    const c = new Controller();
+    let t = 1000;
+    let curl = start;
+    return (to: number, frames: number, hold = 10) => {
+      const from = curl;
+      const seen: boolean[] = [];
+      for (let i = 1; i <= frames + hold; i++) {
+        curl = from + (to - from) * Math.min(1, i / frames);
+        seen.push(c.update(frame((t += 33), { valves: [curl, 0, 0] })).valves[0]);
+      }
+      return seen;
+    };
+  };
+
+  test('a curved resting finger is up, and presses and releases from there', () => {
+    const move = player(0.4);
+    for (let i = 0; i < 3; i++) {
+      expect(move(0.4, 3).at(-1)).toBe(false);
+      expect(move(0.85, 3).at(-1)).toBe(true);
+    }
+    // Back to the curved rest, without straightening.
+    expect(move(0.4, 3).at(-1)).toBe(false);
+  });
+
+  test('a slowly drooping finger does not press; a full press always does', () => {
+    const move = player();
+    expect(move(0.5, 90).includes(true)).toBe(false);
+    expect(move(1, 90).at(-1)).toBe(true);
+  });
+
+  test('a long hold stays down', () => {
+    const move = player();
+    move(0.9, 3);
+    expect(move(0.7, 90, 150).includes(false)).toBe(false);
+  });
 });
 
 test('a quick sweep up skips most of the registers between', () => {

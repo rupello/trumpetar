@@ -5,7 +5,6 @@ export type TaskKind = 'hand' | 'face';
 export interface TrackedHand {
   side: 'Left' | 'Right';
   image: Vec3[];
-  world: Vec3[];
 }
 
 /** `t` is the capture time in ms on the performance.now() clock. */

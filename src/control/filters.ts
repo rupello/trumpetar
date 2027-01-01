@@ -46,6 +46,61 @@ export class OneEuro {
   }
 }
 
+/** Size of jump, in palm lengths, that presses or releases a valve. */
+const PRESS_JUMP = 0.4;
+const RELEASE_JUMP = 0.2;
+/** A change slower than about this many seconds is drift, not a jump. */
+const FORGET_S = 1.5;
+/** Stops a missed jump leaving a valve stuck: well past here always switches. */
+const MIDDLE = -0.35;
+
+/**
+ * Switches a valve when its fingertip jumps down or up. A jump is measured from
+ * the tip's latest turning point, which slowly follows the tip. So where the
+ * finger rests doesn't matter.
+ */
+export class JumpSwitch {
+  down = false;
+  /** Part-way through a jump that has not switched the valve yet. */
+  moving = false;
+  private readonly filter = new OneEuro(2, 1);
+  /** Highest recent tip position while up, lowest while down. */
+  private turn = 0;
+  private t = -Infinity;
+
+  /** `drop` is the tip position in palm lengths, rising as the finger goes down. */
+  update(drop: number, t: number): boolean {
+    const p = this.filter.update(drop, t);
+    const dt = (t - this.t) / 1000;
+    this.t = t;
+    if (dt > 0.5) {
+      // First sight of the hand, or back after a break: judge by position.
+      this.down = false;
+      this.turn = Math.min(p, MIDDLE);
+    }
+    const follow = Math.min(1, dt / FORGET_S) * (p - this.turn);
+    const { velocity } = this.filter;
+    if (this.down) {
+      if (p > this.turn) this.turn = p;
+      else if (this.turn > MIDDLE) this.turn += follow;
+      this.moving = this.turn - p > 0.05 && velocity < -2;
+      if (this.turn - p > RELEASE_JUMP) this.switchTo(false, p);
+    } else {
+      if (p < this.turn) this.turn = p;
+      else if (this.turn < MIDDLE) this.turn += follow;
+      this.moving = p - this.turn > 0.05 && velocity > 2;
+      if (p - this.turn > PRESS_JUMP) this.switchTo(true, p);
+    }
+    return this.down;
+  }
+
+  private switchTo(down: boolean, p: number) {
+    this.down = down;
+    this.moving = false;
+    this.turn = p;
+  }
+}
+
 /**
  * Commits a change at once if the player is still, but waits up to `maxWait` ms
  * while something is mid-movement. This lets a multi-valve change land as one

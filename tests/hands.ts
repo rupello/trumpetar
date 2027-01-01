@@ -22,7 +22,7 @@ function points(curl: number[], x: number, y: number, pinched: boolean): Vec3[] 
 export interface Pose { valves?: number[]; height?: number; pinched?: boolean }
 
 export function frame(t: number, { valves = [0, 0, 0], height = 0.25, pinched = false }: Pose): HandFrame {
-  const hand = (side: 'Left' | 'Right', p: Vec3[]): TrackedHand => ({ side, image: p, world: p });
+  const hand = (side: 'Left' | 'Right', p: Vec3[]): TrackedHand => ({ side, image: p });
   // The palm centre sits two thirds of a palm (0.1) above the wrist.
   return {
     kind: 'hand', t, aspect: 1,

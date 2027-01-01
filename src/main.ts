@@ -135,7 +135,7 @@ async function useSource(source: AirSource) {
   controller = new Controller(calibration, source);
   keys.partial = null;
   play();
-  calibrateButton.textContent = source === 'mouth' ? 'Calibrate mouth' : 'Calibrate valves';
+  calibrateButton.hidden = source !== 'mouth';
   for (const kind of source === 'mouth' ? (['hand', 'face'] as const) : (['hand'] as const)) {
     if (trackers.has(kind)) continue;
     const tracker = new Tracker(kind, onFrame, report);
@@ -173,8 +173,7 @@ startButton.addEventListener('click', async () => {
     await sound;
     $('#welcome').hidden = true;
     cameraSelect.disabled = calibrateButton.disabled = recordButton.disabled = false;
-    if (trumpet) say(localStorage.length ? '' : 'Tip: calibrate the valves to fit your hand');
-    setTimeout(() => { if ($('#message').textContent?.startsWith('Tip')) say(''); }, 5000);
+    if (trumpet) say('');
     if (controller.source === 'mouth' && !calibration.mouthVersion) await runCalibration();
   } catch (error) {
     startButton.disabled = false;
@@ -211,7 +210,7 @@ sourceSelect.addEventListener('change', async () => {
 async function runCalibration() {
   calibrateButton.disabled = sourceSelect.disabled = true;
   try {
-    calibration = await calibrate(controller.source === 'mouth' ? 'mouth' : 'valves', calibration, (listener) => {
+    calibration = await calibrate(calibration, (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
     }, say);

@@ -1,15 +1,14 @@
 import type { PlayState, Valves } from '../music/notes';
 import { PARTIAL_COUNT } from '../music/notes';
-import { fingerFeatures, palmHeight, pinchGap, VALVE_FINGERS } from '../tracking/geometry';
+import { palmHeight, pinchGap, tipDrop, VALVE_FINGERS } from '../tracking/geometry';
 import type { FaceFrame, Frame, HandFrame, TrackedHand } from '../tracking/types';
 import type { Axis } from './axis';
 import { project } from './axis';
-import { Hysteresis, OneEuro, Settler, ZoneSelector } from './filters';
+import { Hysteresis, JumpSwitch, OneEuro, Settler, ZoneSelector } from './filters';
 
 export type AirSource = 'hand' | 'mouth';
 
 export interface Calibration {
-  valves: [Axis, Axis, Axis];
   /** Lips together (0) to parted (1). */
   blow: Axis;
   /** Narrow, low-note mouth (0) to wide, high-note mouth (1). */
@@ -18,15 +17,11 @@ export interface Calibration {
   mouthVersion: number;
 }
 
-const finger = (zero: number): Axis => ({ weights: [1, 1, 0.5], zero, span: 0.8 });
-
 /** Bump when the mouth features change meaning, so old calibrations are redone. */
 export const MOUTH_VERSION = 2;
 
 /** Used until the player calibrates. */
 export const DEFAULT_CALIBRATION: Calibration = {
-  // A relaxed ring finger sits more bent than the other two.
-  valves: [finger(0.65), finger(0.65), finger(0.78)],
   blow: { weights: [0, 1], zero: 0.015, span: 0.04 },
   register: { weights: [1, 0], zero: 0.4, span: 0.35 },
   mouthVersion: 0,
@@ -34,9 +29,6 @@ export const DEFAULT_CALIBRATION: Calibration = {
 
 /** Image heights that map to the bottom and top of the register zones. */
 export const REACH = { low: 0.2, high: 0.8 };
-/** How far through its calibrated travel a finger switches its valve. */
-const VALVE_DOWN_AT = 0.4;
-const VALVE_UP_AT = 0.25;
 /** Share of the calibrated mouth range you can fall short by at each end. */
 const MOUTH_SLACK = 0.12;
 const LOST_AFTER_MS = 200;
@@ -60,8 +52,7 @@ export class Controller {
   /** Continuous reading, 0 (low) to 1 (high), for the display. */
   registerPosition = 0;
 
-  private readonly pressFilters = [0, 1, 2].map(() => new OneEuro(4, 2));
-  private readonly pressed = [0, 1, 2].map(() => new Hysteresis(VALVE_DOWN_AT, VALVE_UP_AT));
+  private readonly jumps = [0, 1, 2].map(() => new JumpSwitch());
   private readonly valves = new Settler<Valves>([false, false, false], VALVE_WAIT_MS, sameValves);
   private readonly registerFilter = new OneEuro(2, 4);
   private readonly zones = new ZoneSelector(PARTIAL_COUNT);
@@ -86,7 +77,7 @@ export class Controller {
 
   private updateHands(frame: HandFrame) {
     const { left, right } = assignHands(frame.hands);
-    if (right) this.updateValves(right, frame.t);
+    if (right) this.updateValves(right, frame);
     if (left && this.source === 'hand') {
       this.airSeen = frame.t;
       this.blowing = this.pinch.update(-pinchGap(left.image, frame.aspect));
@@ -94,18 +85,10 @@ export class Controller {
     }
   }
 
-  private updateValves(hand: TrackedHand, t: number) {
-    let moving = false;
-    const target = VALVE_FINGERS.map((mcp, i) => {
-      const raw = project(this.calibration.valves[i], fingerFeatures(hand.world, mcp));
-      const p = this.pressFilters[i].update(raw, t);
-      const down = this.pressed[i].update(p);
-      // Is this valve on its way to switching, but not there yet?
-      const v = this.pressFilters[i].velocity;
-      moving ||= down ? p < 0.7 && v < -2 : p > 0.05 && v > 2;
-      return down;
-    }) as unknown as Valves;
-    this.valves.update(target, moving, t);
+  private updateValves(hand: TrackedHand, { t, aspect }: HandFrame) {
+    const target = VALVE_FINGERS.map((mcp, i) =>
+      this.jumps[i].update(tipDrop(hand.image, aspect, mcp), t)) as unknown as Valves;
+    this.valves.update(target, this.jumps.some((j) => j.moving), t);
   }
 
   private updateMouth(frame: FaceFrame) {

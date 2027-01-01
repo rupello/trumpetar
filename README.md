@@ -40,8 +40,11 @@ least delay, sit in good light: many webcams halve their frame rate in the dark.
 | Blow | pinch left thumb and index finger | `Space` |
 | Register | raise or lower the left hand | `1`–`6` |
 
-**Calibrate valves** learns your own finger range in about six seconds. With
-**Blow with: Mouth**, part your lips to blow and close them to stop.
+Keep your right-hand fingers comfortably curved. A valve goes down when its
+fingertip jumps down from wherever it was resting, and comes up when the tip jumps
+back up. Keep your whole hand, including the wrist, in view.
+
+With **Blow with: Mouth**, part your lips to blow and close them to stop.
 Mouth width sets the register, from pursed (low) to a wide smile (high).
 Calibration starts the first time you choose it. Click **Calibrate mouth** to redo it.
 
@@ -51,8 +54,10 @@ Calibration starts the first time you choose it. Click **Calibrate mouth** to re
 
 - `src/tracking`: each model runs in its own worker with one frame in flight.
   If the camera is faster than the model, only the newest frame is kept.
-- `src/control`: turns each frame into one `PlayState`. Every on/off decision
-  has hysteresis. `Settler` delays a change only while another valve is still
+- `src/control`: turns each frame into one `PlayState`. `JumpSwitch` switches
+  a valve when the fingertip jumps relative to its knuckle, measured from a
+  resting point that slowly follows the finger. Other on/off decisions use
+  plain hysteresis. `Settler` delays a change only while another valve is still
   moving, so multi-valve changes make a single note.
 - `src/audio`: one voice playing looped samples. Changing note while blowing
   crossfades (a slur); starting to blow plays the attack.
